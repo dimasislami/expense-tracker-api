@@ -98,6 +98,15 @@ export const getUserProfile = async (userId) => {
 };
 
 export const updateUserProfile = async (userId, { name, currency }) => {
+
+    const user = await prisma.user.findUnique({
+        where: { id: userId },
+    });
+
+    if (!user) {
+        throw new ApiError(HTTP_STATUS.NOT_FOUND, MESSAGES.NOT_FOUND);
+    }
+
     const dataToUpdate = {
         updated_at: new Date(),
         updated_by: userId,

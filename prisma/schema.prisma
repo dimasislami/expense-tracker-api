@@ -59,19 +59,19 @@ model Wallet {
   name         String
   type         WalletType    @default(CASH)
   balance      Decimal       @default(0) @db.Decimal(15, 2)
-  userId       String        @map("user_id")
+  user_id      String       
 
   // Audit Trail
-  createdAt    DateTime      @default(now()) @map("created_at")
-  createdBy    String        @map("created_by")
-  updatedAt    DateTime?     @map("updated_at")
-  updatedBy    String?       @map("updated_by")
+  created_at    DateTime  @default(dbgenerated("now()")) @db.Timestamptz(3)
+  created_by    String
+  updated_at    DateTime? @db.Timestamptz(3)
+  updated_by    String?
 
   // Relasi
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [user_id], references: [id], onDelete: Cascade)
   transactions Transaction[]
 
-  @@index([userId])
+  @@index([user_id])
   @@map("wallets")
 }
 
@@ -81,70 +81,70 @@ model Category {
   type         TransactionType
   icon         String?
   color        String?
-  userId       String          @map("user_id")
+  user_id      String          
 
   // Audit Trail
-  createdAt    DateTime        @default(now()) @map("created_at")
-  createdBy    String          @map("created_by")
-  updatedAt    DateTime?       @map("updated_at")
-  updatedBy    String?         @map("updated_by")
+  created_at    DateTime  @default(dbgenerated("now()")) @db.Timestamptz(3)
+  created_by    String
+  updated_at    DateTime? @db.Timestamptz(3)
+  updated_by    String?
 
   // Relasi
-  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User            @relation(fields: [user_id], references: [id], onDelete: Cascade)
   transactions Transaction[]
   budgets      Budget[]
 
-  @@unique([userId, name, type])
-  @@index([userId])
+  @@unique([user_id, name, type])
+  @@index([user_id])
   @@map("categories")
 }
 
 model Transaction {
-  id              String          @id @default(uuid())
-  amount          Decimal         @db.Decimal(15, 2)
-  type            TransactionType
-  description     String?
-  transactionDate DateTime        @default(now()) @map("transaction_date")
-  userId          String          @map("user_id")
-  walletId        String          @map("wallet_id")
-  categoryId      String          @map("category_id")
+  id               String          @id @default(uuid())
+  amount           Decimal         @db.Decimal(15, 2)
+  type             TransactionType
+  description      String?
+  transaction_date DateTime        @default(dbgenerated("now()")) @db.Timestamptz(3)
+  user_id          String          
+  wallet_id        String          
+  category_id      String          
 
   // Audit Trail
-  createdAt       DateTime        @default(now()) @map("created_at")
-  createdBy       String          @map("created_by")
-  updatedAt       DateTime?       @map("updated_at")
-  updatedBy       String?         @map("updated_by")
+  created_at    DateTime  @default(dbgenerated("now()")) @db.Timestamptz(3)
+  created_by    String
+  updated_at    DateTime? @db.Timestamptz(3)
+  updated_by    String?
 
   // Relasi
-  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  wallet          Wallet          @relation(fields: [walletId], references: [id], onDelete: Restrict)
-  category        Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  user            User            @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  wallet          Wallet          @relation(fields: [wallet_id], references: [id], onDelete: Restrict)
+  category        Category        @relation(fields: [category_id], references: [id], onDelete: Restrict)
 
-  @@index([userId, transactionDate])
-  @@index([walletId])
-  @@index([categoryId])
+  @@index([user_id, transaction_date])
+  @@index([wallet_id])
+  @@index([category_id])
   @@map("transactions")
 }
 
 model Budget {
-  id         String   @id @default(uuid())
-  amount     Decimal  @db.Decimal(15, 2)
-  month      Int
-  year       Int
-  userId     String   @map("user_id")
-  categoryId String   @map("category_id")
+  id          String   @id @default(uuid())
+  amount      Decimal  @db.Decimal(15, 2)
+  month       Int
+  year        Int
+  user_id     String  
+  category_id String   
 
   // Audit Trail
-  createdAt  DateTime  @default(now()) @map("created_at")
-  createdBy  String    @map("created_by")
-  updatedAt  DateTime? @map("updated_at")
-  updatedBy  String?   @map("updated_by")
+  created_at    DateTime  @default(dbgenerated("now()")) @db.Timestamptz(3)
+  created_by    String
+  updated_at    DateTime? @db.Timestamptz(3)
+  updated_by    String?
 
   // Relasi
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category   Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  category   Category  @relation(fields: [category_id], references: [id], onDelete: Cascade)
 
-  @@unique([userId, categoryId, month, year])
-  @@index([userId, year, month])
+  @@unique([user_id, category_id, month, year])
+  @@index([user_id, year, month])
   @@map("budgets")
 }

@@ -3,8 +3,9 @@ import prisma from '../config/database.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { MESSAGES } from '../constants/messages.js';
 import { responser } from '../utils/apiResponse.js';
-import authRoutes from '../modules/auth/auth.routes.js';
 import { formatDate } from '../utils/date.js';
+import authRoutes from '../modules/auth/auth.routes.js';
+import walletRoutes from '../modules/wallets/wallet.routes.js';
 
 const router = Router();
 
@@ -23,5 +24,6 @@ router.get('/health', async (req, res) => {
 });
 
 router.use('/auth', authRoutes);
+router.use('/wallets', walletRoutes);
 
 export default router;

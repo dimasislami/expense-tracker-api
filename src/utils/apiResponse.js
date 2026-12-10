@@ -1,5 +1,30 @@
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { MESSAGES } from '../constants/messages.js';
+import { formatJakartaISO } from './date.js';
+
+function serializeDates(value) {
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
+
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : formatJakartaISO(value);
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(serializeDates);
+  }
+
+  // Hanya telusuri plain object agar instance khusus (mis. Prisma Decimal) tetap memakai toJSON bawaannya
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) {
+    return value;
+  }
+
+  return Object.fromEntries(
+    Object.entries(value).map(([key, val]) => [key, serializeDates(val)])
+  );
+}
 
 function responser(params) {
   const isSuccess =
@@ -9,7 +34,7 @@ function responser(params) {
     status: isSuccess ? MESSAGES.STATUS_SUCCESS : MESSAGES.STATUS_FAILED,
     message: params.message,
     errors: params.errors || null,
-    data: params.data || null,
+    data: serializeDates(params.data || null),
   });
 }
 
