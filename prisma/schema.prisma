@@ -40,10 +40,10 @@ model User {
   currency     String        @default("IDR")
 
   // Audit Trail
-  createdAt    DateTime      @default(now()) @map("created_at")
-  createdBy    String        @map("created_by")
-  updatedAt    DateTime?     @map("updated_at")
-  updatedBy    String?       @map("updated_by")
+  created_at    DateTime  @default(dbgenerated("now()")) @db.Timestamptz(3)
+  created_by    String
+  updated_at    DateTime? @db.Timestamptz(3)
+  updated_by    String?
 
   // Relasi
   wallets      Wallet[]
