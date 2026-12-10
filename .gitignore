@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+
+# Prisma 7 generated client
+/generated/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# AI / Editor Agent configs
+.agents/
+.claude/
+.windsurf/
+skills-lock.json

@@ -1,0 +1,150 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ==========================================
+// ENUMS (Standarisasi Nilai Tetap)
+// ==========================================
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum WalletType {
+  CASH
+  BANK
+  EWALLET
+  INVESTMENT
+}
+
+// ==========================================
+// MODELS
+// ==========================================
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  passwordHash String        @map("password_hash")
+  name         String
+  currency     String        @default("IDR")
+
+  // Audit Trail
+  createdAt    DateTime      @default(now()) @map("created_at")
+  createdBy    String        @map("created_by")
+  updatedAt    DateTime?     @map("updated_at")
+  updatedBy    String?       @map("updated_by")
+
+  // Relasi
+  wallets      Wallet[]
+  categories   Category[]
+  transactions Transaction[]
+  budgets      Budget[]
+
+  @@map("users")
+}
+
+model Wallet {
+  id           String        @id @default(uuid())
+  name         String
+  type         WalletType    @default(CASH)
+  balance      Decimal       @default(0) @db.Decimal(15, 2)
+  userId       String        @map("user_id")
+
+  // Audit Trail
+  createdAt    DateTime      @default(now()) @map("created_at")
+  createdBy    String        @map("created_by")
+  updatedAt    DateTime?     @map("updated_at")
+  updatedBy    String?       @map("updated_by")
+
+  // Relasi
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([userId])
+  @@map("wallets")
+}
+
+model Category {
+  id           String          @id @default(uuid())
+  name         String
+  type         TransactionType
+  icon         String?
+  color        String?
+  userId       String          @map("user_id")
+
+  // Audit Trail
+  createdAt    DateTime        @default(now()) @map("created_at")
+  createdBy    String          @map("created_by")
+  updatedAt    DateTime?       @map("updated_at")
+  updatedBy    String?         @map("updated_by")
+
+  // Relasi
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  budgets      Budget[]
+
+  @@unique([userId, name, type])
+  @@index([userId])
+  @@map("categories")
+}
+
+model Transaction {
+  id              String          @id @default(uuid())
+  amount          Decimal         @db.Decimal(15, 2)
+  type            TransactionType
+  description     String?
+  transactionDate DateTime        @default(now()) @map("transaction_date")
+  userId          String          @map("user_id")
+  walletId        String          @map("wallet_id")
+  categoryId      String          @map("category_id")
+
+  // Audit Trail
+  createdAt       DateTime        @default(now()) @map("created_at")
+  createdBy       String          @map("created_by")
+  updatedAt       DateTime?       @map("updated_at")
+  updatedBy       String?         @map("updated_by")
+
+  // Relasi
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet          Wallet          @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  category        Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([userId, transactionDate])
+  @@index([walletId])
+  @@index([categoryId])
+  @@map("transactions")
+}
+
+model Budget {
+  id         String   @id @default(uuid())
+  amount     Decimal  @db.Decimal(15, 2)
+  month      Int
+  year       Int
+  userId     String   @map("user_id")
+  categoryId String   @map("category_id")
+
+  // Audit Trail
+  createdAt  DateTime  @default(now()) @map("created_at")
+  createdBy  String    @map("created_by")
+  updatedAt  DateTime? @map("updated_at")
+  updatedBy  String?   @map("updated_by")
+
+  // Relasi
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, categoryId, month, year])
+  @@index([userId, year, month])
+  @@map("budgets")
+}
