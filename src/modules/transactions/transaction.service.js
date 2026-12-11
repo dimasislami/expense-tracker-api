@@ -44,7 +44,7 @@ async function validateOwnershipAndType(userId, walletId, categoryId, transactio
 
 export const createTransaction = async (
   userId,
-  { wallet_id, category_id, type, amount, note, transaction_date }
+  { wallet_id, category_id, type, amount, description, transaction_date }
 ) => {
   const normalizedType = type.toUpperCase().trim();
   const numericAmount = Number(amount);
@@ -80,7 +80,7 @@ export const createTransaction = async (
         category_id,
         type: normalizedType,
         amount: numericAmount,
-        note: note ? note.trim() : null,
+        description: description ? description.trim() : null,
         transaction_date: transaction_date ? formatJakartaISO(new Date(transaction_date)) : formatJakartaISO(),
         created_by: userId,
       },
@@ -121,7 +121,7 @@ export const getUserTransactions = async (userId, query = {}) => {
   if (query.category_id) where.category_id = query.category_id;
 
   if (query.search) {
-    where.note = { contains: query.search.trim(), mode: 'insensitive' };
+    where.description = { contains: query.search.trim(), mode: 'insensitive' };
   }
 
   // Filter rentang tanggal (YYYY-MM-DD)
@@ -193,7 +193,7 @@ export const getTransactionById = async (userId, transactionId) => {
 export const updateTransaction = async (
   userId,
   transactionId,
-  { wallet_id, category_id, type, amount, note, transaction_date }
+  { wallet_id, category_id, type, amount, description, transaction_date }
 ) => {
   const existing = await getTransactionById(userId, transactionId);
 
@@ -263,7 +263,7 @@ export const updateTransaction = async (
       updated_by: userId,
     };
 
-    if (note !== undefined) dataToUpdate.note = note ? note.trim() : null;
+    if (description !== undefined) dataToUpdate.description = description ? description.trim() : null;
     if (transaction_date !== undefined) {
       dataToUpdate.transaction_date = formatJakartaISO(new Date(transaction_date));
     }
