@@ -1,14 +1,16 @@
 # Expense Tracker API
 
-REST API for personal finance and expense tracking built with **Node.js**, **Express 5**, **Prisma ORM 7**, **PostgreSQL**, and **JWT Authentication**.
+RESTful API untuk pencatatan keuangan pribadi (pemasukan, pengeluaran, manajemen dompet, kategori, dan anggaran bulanan) yang dibangun menggunakan **Node.js (ESM)**, **Express 5**, **Prisma 7**, dan **PostgreSQL**.
 
-## Tech Stack
+## Fitur & Arsitektur Utama
+
 - **Express 5 + ES Modules (`type: "module"`)**: Penanganan error `async` otomatis tanpa `try/catch` berulang di controller.
 - **Prisma 7 + PostgreSQL Adapter (`@prisma/adapter-pg`)**: Koneksi database menggunakan pool `pg` dengan konfigurasi zona waktu **`Asia/Jakarta` (`UTC+7`)** dan tipe kolom `TIMESTAMPTZ`.
 - **Standardized API Response (`responser`)**:
   - Format respons seragam (`status`, `message`, `errors`, `data`).
   - Serialisasi otomatis seluruh key menjadi `snake_case`, tipe `Decimal` Prisma menjadi `Number`, dan objek `Date` menjadi format waktu Indonesia (`YYYY-MM-DD HH:mm:ss`).
-- **Autentikasi & Keamanan**: JWT (`Bearer Token`), hashing password dengan `bcrypt`, dan isolasi kepemilikan data per user.
+- **Sinkronisasi Saldo Atomik (`prisma.$transaction`)**: Setiap pembuatan, pembaruan, maupun penghapusan transaksi otomatis menyesuaikan saldo dompet (`wallet.balance`) secara aman.
+- **Realisasi Anggaran Otomatis**: Modul `Budgets` otomatis menghitung `spent_amount`, `remaining_amount`, `usage_percentage`, dan indikator `is_over_budget` berdasarkan transaksi `EXPENSE` pada bulan & tahun terkait.
 - **Audit Trail**: Pencatatan otomatis `created_at`, `created_by`, `updated_at`, dan `updated_by` pada setiap tabel.
 
 ---
@@ -24,9 +26,6 @@ Pastikan lingkungan pengembangan sudah memiliki:
 
 ## Panduan Instalasi (Dari `git clone`)
 
-Ikuti langkah-langkah berikut saat pertama kali mengunduh repositori ini di mesin baru:
-
-### 1. Clone Repositori & Masuk ke Folder Proyek
 ```bash
 # 1. Clone repositori & masuk ke direktori proyek
 git clone <url-repositori-kamu>
