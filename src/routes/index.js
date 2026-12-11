@@ -6,6 +6,7 @@ import { responser } from '../utils/apiResponse.js';
 import { formatDate } from '../utils/date.js';
 import authRoutes from '../modules/auth/auth.routes.js';
 import walletRoutes from '../modules/wallets/wallet.routes.js';
+import categoryRoutes from '../modules/categories/category.routes.js';
 
 const router = Router();
 
@@ -25,5 +26,6 @@ router.get('/health', async (req, res) => {
 
 router.use('/auth', authRoutes);
 router.use('/wallets', walletRoutes);
+router.use('/categories', categoryRoutes);
 
 export default router;
