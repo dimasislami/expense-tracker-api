@@ -8,6 +8,7 @@ import authRoutes from '../modules/auth/auth.routes.js';
 import walletRoutes from '../modules/wallets/wallet.routes.js';
 import categoryRoutes from '../modules/categories/category.routes.js';
 import transactionRoutes from '../modules/transactions/transaction.routes.js';
+import budgetRoutes from '../modules/budgets/budget.routes.js';
 
 const router = Router();
 
@@ -29,5 +30,6 @@ router.use('/auth', authRoutes);
 router.use('/wallets', walletRoutes);
 router.use('/categories', categoryRoutes);
 router.use('/transactions', transactionRoutes);
+router.use('/budgets', budgetRoutes);
 
 export default router;
