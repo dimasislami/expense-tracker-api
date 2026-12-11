@@ -15,6 +15,18 @@ export const createWallet = async (userId, { name, type = 'CASH', balance = 0 })
     });
   }
 
+  const walletIsExist = await prisma.wallet.findFirst({
+    where: {
+      name: name.toUpperCase().trim(),
+      type: normalizedType,
+      user_id: userId, // Memastikan dompet benar-benar milik user yang login
+    },
+  });
+
+  if (walletIsExist) {
+    throw new ApiError(HTTP_STATUS.CONFLICT, MESSAGES.DUPLICATE_ENTRY);
+  }
+
   return prisma.wallet.create({
     data: {
       user_id: userId,
