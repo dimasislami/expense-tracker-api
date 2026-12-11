@@ -12,15 +12,21 @@ function acceptsApplicationJson(acceptHeader = '') {
     .some(
       (type) =>
         type === 'application/json' ||
+        type === '*/*' ||
         (type.startsWith('application/') && type.endsWith('+json'))
     );
 }
 
 /**
- * Memastikan setiap request menyertakan Accept: application/json
- * dan request yang membawa body (atau method POST/PUT/PATCH) menggunakan Content-Type: application/json.
+ * Memastikan request menyertakan Accept: application/json (kecuali endpoint download file)
+ * dan jika request membawa body, Content-Type harus application/json.
  */
 export const validateJsonHeaders = (req, res, next) => {
+  // Kecualikan endpoint export/download file binary dari pengecekan Accept: application/json
+  if (req.path.includes('/export/')) {
+    return next();
+  }
+
   if (!acceptsApplicationJson(req.headers.accept)) {
     throw new ApiError(
       HTTP_STATUS.NOT_ACCEPTABLE,
@@ -29,13 +35,12 @@ export const validateJsonHeaders = (req, res, next) => {
     );
   }
 
-  const hasBodySignal =
-    BODY_METHODS.has(req.method) ||
+  const hasBodyContent =
     Number(req.headers['content-length']) > 0 ||
-    Boolean(req.headers['transfer-encoding']) ||
-    Boolean(req.headers['content-type']);
+    Boolean(req.headers['transfer-encoding']);
 
-  if (hasBodySignal && !req.is('application/json')) {
+  // Wajibkan Content-Type: application/json hanya jika benar-benar ada body atau header Content-Type dikirim
+  if ((hasBodyContent || Boolean(req.headers['content-type'])) && !req.is('application/json')) {
     throw new ApiError(
       HTTP_STATUS.UNSUPPORTED_MEDIA_TYPE,
       'Unsupported media type. Content-Type must be application/json.',
@@ -47,11 +52,16 @@ export const validateJsonHeaders = (req, res, next) => {
 };
 
 /**
- * Memastikan req.body pada POST/PUT/PATCH berupa JSON object (bukan null, array, atau primitif).
+ * Memastikan req.body pada POST/PUT/PATCH berupa JSON object (jika body dikirim).
  */
 export const validateJsonBody = (req, res, next) => {
+  const hasBodyContent =
+    Number(req.headers['content-length']) > 0 ||
+    Boolean(req.headers['transfer-encoding']);
+
   if (
     BODY_METHODS.has(req.method) &&
+    hasBodyContent &&
     (req.body === null || typeof req.body !== 'object' || Array.isArray(req.body))
   ) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, MESSAGES.INVALID_INPUT, {

@@ -9,6 +9,7 @@ import walletRoutes from '../modules/wallets/wallet.routes.js';
 import categoryRoutes from '../modules/categories/category.routes.js';
 import transactionRoutes from '../modules/transactions/transaction.routes.js';
 import budgetRoutes from '../modules/budgets/budget.routes.js';
+import reportRoutes from '../modules/reports/report.routes.js';
 
 const router = Router();
 
@@ -31,5 +32,6 @@ router.use('/wallets', walletRoutes);
 router.use('/categories', categoryRoutes);
 router.use('/transactions', transactionRoutes);
 router.use('/budgets', budgetRoutes);
+router.use('/reports', reportRoutes);
 
 export default router;

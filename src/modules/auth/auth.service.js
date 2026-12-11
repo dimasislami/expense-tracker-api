@@ -6,6 +6,7 @@ import { HTTP_STATUS } from '../../constants/httpStatus.js';
 import { MESSAGES } from '../../constants/messages.js';
 import { ApiError } from '../../utils/apiError.js';
 import { generateToken } from '../../utils/jwt.js';
+import { formatJakartaISO } from '../../utils/date.js';
 
 const SALT_ROUNDS = 10;
 
@@ -121,4 +122,28 @@ export const updateUserProfile = async (userId, { name, currency }) => {
     });
 
     return sanitizeUser(updatedUser);
+};
+
+export const logoutUser = async (token, tokenExp) => {
+  const expiresAt = tokenExp
+    ? formatJakartaISO(new Date(tokenExp * 1000))
+    : formatJakartaISO(new Date(Date.now() + 24 * 60 * 60 * 1000));
+
+  await prisma.$transaction([
+    // 1. Masukkan token aktif ke blacklist
+    prisma.blacklistedToken.upsert({
+      where: { token },
+      update: {},
+      create: {
+        token,
+        expires_at: expiresAt,
+      },
+    }),
+    // 2. Bersihkan otomatis token blacklist lama yang memang sudah expired
+    prisma.blacklistedToken.deleteMany({
+      where: {
+        expires_at: { lt: formatJakartaISO() },
+      },
+    }),
+  ]);
 };

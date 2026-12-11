@@ -148,3 +148,12 @@ model Budget {
   @@index([user_id, year, month])
   @@map("budgets")
 }
+
+model BlacklistedToken {
+  id         String   @id @default(uuid())
+  token      String   @unique
+  expires_at DateTime @db.Timestamptz(3)
+  created_at DateTime @default(dbgenerated("now()")) @db.Timestamptz(3)
+
+  @@map("blacklisted_tokens")
+}

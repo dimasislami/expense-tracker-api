@@ -9,7 +9,7 @@ export const register = async (req, res) => {
   return responser({
     res,
     statusCode: HTTP_STATUS.CREATED,
-    message: MESSAGES.REGISTER_SUCCESS,
+    message: MESSAGES.CREATE_SUCCESS,
     data: result,
   });
 };
@@ -20,12 +20,12 @@ export const login = async (req, res) => {
   return responser({
     res,
     statusCode: HTTP_STATUS.OK,
-    message: MESSAGES.LOGIN_SUCCESS,
+    message: 'Login successful.',
     data: result,
   });
 };
 
-export const getProfile = async (req, res) => {
+export const getMe = async (req, res) => {
   const user = await authService.getUserProfile(req.user.id);
 
   return responser({
@@ -36,7 +36,7 @@ export const getProfile = async (req, res) => {
   });
 };
 
-export const updateProfile = async (req, res) => {
+export const updateMe = async (req, res) => {
   const user = await authService.updateUserProfile(req.user.id, req.body);
 
   return responser({
@@ -44,5 +44,15 @@ export const updateProfile = async (req, res) => {
     statusCode: HTTP_STATUS.OK,
     message: MESSAGES.UPDATE_SUCCESS,
     data: user,
+  });
+};
+
+export const logout = async (req, res) => {
+  await authService.logoutUser(req.token, req.tokenExp);
+
+  return responser({
+    res,
+    statusCode: HTTP_STATUS.OK,
+    message: 'Logged out successfully.',
   });
 };
