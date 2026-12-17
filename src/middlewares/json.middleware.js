@@ -22,8 +22,8 @@ function acceptsApplicationJson(acceptHeader = '') {
  * dan jika request membawa body, Content-Type harus application/json.
  */
 export const validateJsonHeaders = (req, res, next) => {
-  // Kecualikan endpoint export/download file binary dari pengecekan Accept: application/json
-  if (req.path.includes('/export/')) {
+  // Kecualikan preflight CORS & endpoint export/download file binary
+  if (req.method === 'OPTIONS' || req.path.includes('/export/')) {
     return next();
   }
 

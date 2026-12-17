@@ -4,7 +4,11 @@ import { responser } from '../../utils/apiResponse.js';
 import * as categoryService from './category.service.js';
 
 export const create = async (req, res) => {
-  const category = await categoryService.createCategory(req.user.id, req.body);
+  const category = await categoryService.createCategory(
+    req.workspaceId,
+    req.user.id,
+    req.body
+  );
 
   return responser({
     res,
@@ -15,7 +19,7 @@ export const create = async (req, res) => {
 };
 
 export const getAll = async (req, res) => {
-  const result = await categoryService.getUserCategories(req.user.id, req.query);
+  const result = await categoryService.getWorkspaceCategories(req.workspaceId, req.query);
 
   return responser({
     res,
@@ -26,7 +30,7 @@ export const getAll = async (req, res) => {
 };
 
 export const getById = async (req, res) => {
-  const category = await categoryService.getCategoryById(req.user.id, req.params.id);
+  const category = await categoryService.getCategoryById(req.workspaceId, req.params.id);
 
   return responser({
     res,
@@ -37,7 +41,12 @@ export const getById = async (req, res) => {
 };
 
 export const update = async (req, res) => {
-  const category = await categoryService.updateCategory(req.user.id, req.params.id, req.body);
+  const category = await categoryService.updateCategory(
+    req.workspaceId,
+    req.user.id,
+    req.params.id,
+    req.body
+  );
 
   return responser({
     res,
@@ -48,7 +57,7 @@ export const update = async (req, res) => {
 };
 
 export const remove = async (req, res) => {
-  await categoryService.deleteCategory(req.user.id, req.params.id);
+  await categoryService.deleteCategory(req.workspaceId, req.params.id);
 
   return responser({
     res,

@@ -4,10 +4,19 @@ import { MESSAGES } from '../../constants/messages.js';
 import { ApiError } from '../../utils/apiError.js';
 import { getPaginationParams, buildPaginationMeta } from '../../utils/pagination.js';
 
-const ALLOWED_TYPES = ['CASH', 'BANK', 'E-WALLET', 'CREDIT_CARD', 'INVESTMENT'];
+const ALLOWED_TYPES = ['CASH', 'BANK', 'EWALLET', 'INVESTMENT'];
 
-export const createWallet = async (userId, { name, type = 'CASH', balance = 0 }) => {
+export const createWallet = async (workspaceId, userId, { name, type = 'CASH', balance = 0 }) => {
+  const normalizedName = name.toUpperCase().trim();
   const normalizedType = type.toUpperCase().trim();
+
+  const numericBalance = Number(balance);
+
+  if (Number.isNaN(numericBalance)) {
+    throw new ApiError(HTTP_STATUS.UNPROCESSABLE_ENTITY, MESSAGES.INVALID_INPUT, {
+      balance: 'Balance must be a valid number.',
+    });
+  }
 
   if (!ALLOWED_TYPES.includes(normalizedType)) {
     throw new ApiError(HTTP_STATUS.UNPROCESSABLE_ENTITY, MESSAGES.INVALID_INPUT, {
@@ -17,37 +26,52 @@ export const createWallet = async (userId, { name, type = 'CASH', balance = 0 })
 
   const walletIsExist = await prisma.wallet.findFirst({
     where: {
-      name: name.toUpperCase().trim(),
+      name: normalizedName,
       type: normalizedType,
-      user_id: userId, // Memastikan dompet benar-benar milik user yang login
+      workspace_id: workspaceId,
     },
   });
 
   if (walletIsExist) {
-    throw new ApiError(HTTP_STATUS.CONFLICT, MESSAGES.DUPLICATE_ENTRY);
+    throw new ApiError(HTTP_STATUS.CONFLICT, MESSAGES.DUPLICATE_ENTRY, {
+      name: `Wallet "${normalizedName}" (${normalizedType}) already exists in this workspace.`,
+    });
   }
 
   return prisma.wallet.create({
     data: {
-      user_id: userId,
-      name: name.toUpperCase().trim(),
+      workspace_id: workspaceId,
+      name: normalizedName,
       type: normalizedType,
-      balance: Number(balance),
+      balance: numericBalance,
       created_by: userId,
     },
   });
 };
 
-export const getUserWallets = async (userId, query = {}) => {
+export const getWorkspaceWallets = async (workspaceId, query = {}) => {
   const { page, limit, skip } = getPaginationParams(query);
-  const where = { user_id: userId };
+  const where = { workspace_id: workspaceId };
 
-  // Opsional: dukung filter pencarian nama & tipe dompet via query param
   if (query.search) {
     where.name = { contains: query.search.trim(), mode: 'insensitive' };
   }
   if (query.type) {
-    where.type = query.type.toUpperCase().trim();
+    const normalizedType = query.type.toUpperCase().trim();
+    const numericBalance = Number(balance);
+
+  if (Number.isNaN(numericBalance)) {
+    throw new ApiError(HTTP_STATUS.UNPROCESSABLE_ENTITY, MESSAGES.INVALID_INPUT, {
+      balance: 'Balance must be a valid number.',
+    });
+  }
+
+  if (!ALLOWED_TYPES.includes(normalizedType)) {
+      throw new ApiError(HTTP_STATUS.UNPROCESSABLE_ENTITY, MESSAGES.INVALID_INPUT, {
+        type: `Wallet type must be one of: ${ALLOWED_TYPES.join(', ')}.`,
+      });
+    }
+    where.type = normalizedType;
   }
 
   const [wallets, totalItems, balanceAggregate] = await prisma.$transaction([
@@ -59,7 +83,7 @@ export const getUserWallets = async (userId, query = {}) => {
     }),
     prisma.wallet.count({ where }),
     prisma.wallet.aggregate({
-      where: { user_id: userId }, // Total saldo keseluruhan milik user
+      where: { workspace_id: workspaceId },
       _sum: { balance: true },
     }),
   ]);
@@ -71,11 +95,11 @@ export const getUserWallets = async (userId, query = {}) => {
   };
 };
 
-export const getWalletById = async (userId, walletId) => {
+export const getWalletById = async (workspaceId, walletId) => {
   const wallet = await prisma.wallet.findFirst({
     where: {
       id: walletId,
-      user_id: userId, // Memastikan dompet benar-benar milik user yang login
+      workspace_id: workspaceId,
     },
   });
 
@@ -86,27 +110,50 @@ export const getWalletById = async (userId, walletId) => {
   return wallet;
 };
 
-export const updateWallet = async (userId, walletId, { name, type, balance }) => {
-  await getWalletById(userId, walletId);
+export const updateWallet = async (workspaceId, userId, walletId, { name, type, balance }) => {
+  const currentWallet = await getWalletById(workspaceId, walletId);
+
+  if (name !== undefined && !String(name).trim()) {
+    throw new ApiError(HTTP_STATUS.UNPROCESSABLE_ENTITY, MESSAGES.INVALID_INPUT, {
+      name: 'Wallet name cannot be empty.',
+    });
+  }
+
+  const nextName = name !== undefined ? name.toUpperCase().trim() : currentWallet.name;
+  const nextType = type !== undefined ? type.toUpperCase().trim() : currentWallet.type;
+
+  if (!ALLOWED_TYPES.includes(nextType)) {
+    throw new ApiError(HTTP_STATUS.UNPROCESSABLE_ENTITY, MESSAGES.INVALID_INPUT, {
+      type: `Wallet type must be one of: ${ALLOWED_TYPES.join(', ')}.`,
+    });
+  }
+
+  // Cek duplikasi nama + tipe di dalam workspace yang sama jika berubah
+  if (name !== undefined || type !== undefined) {
+    const duplicate = await prisma.wallet.findFirst({
+      where: {
+        workspace_id: workspaceId,
+        name: nextName,
+        type: nextType,
+        NOT: { id: walletId },
+      },
+      select: { id: true },
+    });
+
+    if (duplicate) {
+      throw new ApiError(HTTP_STATUS.CONFLICT, MESSAGES.DUPLICATE_ENTRY, {
+        name: `Wallet "${nextName}" (${nextType}) already exists in this workspace.`,
+      });
+    }
+  }
 
   const dataToUpdate = {
     updated_at: new Date(),
     updated_by: userId,
   };
 
-  if (name !== undefined) {
-    dataToUpdate.name = name.toUpperCase().trim();
-  }
-
-  if (type !== undefined) {
-    const normalizedType = type.toUpperCase().trim();
-    if (!ALLOWED_TYPES.includes(normalizedType)) {
-      throw new ApiError(HTTP_STATUS.UNPROCESSABLE_ENTITY, MESSAGES.INVALID_INPUT, {
-        type: `Wallet type must be one of: ${ALLOWED_TYPES.join(', ')}.`,
-      });
-    }
-    dataToUpdate.type = normalizedType;
-  }
+  if (name !== undefined) dataToUpdate.name = nextName;
+  if (type !== undefined) dataToUpdate.type = nextType;
 
   if (balance !== undefined) {
     if (Number.isNaN(Number(balance))) {
@@ -123,8 +170,8 @@ export const updateWallet = async (userId, walletId, { name, type, balance }) =>
   });
 };
 
-export const deleteWallet = async (userId, walletId) => {
-  await getWalletById(userId, walletId);
+export const deleteWallet = async (workspaceId, walletId) => {
+  await getWalletById(workspaceId, walletId);
 
   await prisma.wallet.delete({
     where: { id: walletId },

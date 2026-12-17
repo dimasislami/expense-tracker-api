@@ -6,7 +6,7 @@ import { getPaginationParams, buildPaginationMeta } from '../../utils/pagination
 
 const ALLOWED_TYPES = ['INCOME', 'EXPENSE'];
 
-export const createCategory = async (userId, { name, type, icon, color }) => {
+export const createCategory = async (workspaceId, userId, { name, type, icon, color }) => {
   const normalizedName = name.trim();
   const normalizedType = type.toUpperCase().trim();
 
@@ -16,10 +16,10 @@ export const createCategory = async (userId, { name, type, icon, color }) => {
     });
   }
 
-  // Cegah duplikasi nama kategori dengan tipe yang sama pada user yang sama
+  // Cegah duplikasi nama kategori dengan tipe yang sama di dalam workspace yang sama
   const existingCategory = await prisma.category.findFirst({
     where: {
-      user_id: userId,
+      workspace_id: workspaceId,
       type: normalizedType,
       name: { equals: normalizedName, mode: 'insensitive' },
     },
@@ -28,12 +28,12 @@ export const createCategory = async (userId, { name, type, icon, color }) => {
 
   if (existingCategory) {
     throw new ApiError(HTTP_STATUS.CONFLICT, MESSAGES.DUPLICATE_ENTRY, {
-      name: `Category "${normalizedName}" for ${normalizedType} already exists.`,
+      name: `Category "${normalizedName}" for ${normalizedType} already exists in this workspace.`,
     });
   }
 
   const dataToCreate = {
-    user_id: userId,
+    workspace_id: workspaceId,
     name: normalizedName,
     type: normalizedType,
     created_by: userId,
@@ -47,9 +47,9 @@ export const createCategory = async (userId, { name, type, icon, color }) => {
   });
 };
 
-export const getUserCategories = async (userId, query = {}) => {
+export const getWorkspaceCategories = async (workspaceId, query = {}) => {
   const { page, limit, skip } = getPaginationParams(query);
-  const where = { user_id: userId };
+  const where = { workspace_id: workspaceId };
 
   // Filter berdasarkan tipe (INCOME / EXPENSE)
   if (query.type) {
@@ -83,11 +83,11 @@ export const getUserCategories = async (userId, query = {}) => {
   };
 };
 
-export const getCategoryById = async (userId, categoryId) => {
+export const getCategoryById = async (workspaceId, categoryId) => {
   const category = await prisma.category.findFirst({
     where: {
       id: categoryId,
-      user_id: userId,
+      workspace_id: workspaceId,
     },
   });
 
@@ -98,8 +98,14 @@ export const getCategoryById = async (userId, categoryId) => {
   return category;
 };
 
-export const updateCategory = async (userId, categoryId, { name, type, icon, color }) => {
-  const currentCategory = await getCategoryById(userId, categoryId);
+export const updateCategory = async (workspaceId, userId, categoryId, { name, type, icon, color }) => {
+  const currentCategory = await getCategoryById(workspaceId, categoryId);
+
+  if (name !== undefined && !String(name).trim()) {
+    throw new ApiError(HTTP_STATUS.UNPROCESSABLE_ENTITY, MESSAGES.INVALID_INPUT, {
+      name: 'Category name cannot be empty.',
+    });
+  }
 
   const nextName = name !== undefined ? name.trim() : currentCategory.name;
   const nextType = type !== undefined ? type.toUpperCase().trim() : currentCategory.type;
@@ -110,11 +116,11 @@ export const updateCategory = async (userId, categoryId, { name, type, icon, col
     });
   }
 
-  // Cek duplikasi jika name atau type berubah
+  // Cek duplikasi di workspace yang sama jika name atau type berubah
   if (name !== undefined || type !== undefined) {
     const duplicate = await prisma.category.findFirst({
       where: {
-        user_id: userId,
+        workspace_id: workspaceId,
         type: nextType,
         name: { equals: nextName, mode: 'insensitive' },
         NOT: { id: categoryId },
@@ -124,7 +130,7 @@ export const updateCategory = async (userId, categoryId, { name, type, icon, col
 
     if (duplicate) {
       throw new ApiError(HTTP_STATUS.CONFLICT, MESSAGES.DUPLICATE_ENTRY, {
-        name: `Category "${nextName}" for ${nextType} already exists.`,
+        name: `Category "${nextName}" for ${nextType} already exists in this workspace.`,
       });
     }
   }
@@ -145,8 +151,8 @@ export const updateCategory = async (userId, categoryId, { name, type, icon, col
   });
 };
 
-export const deleteCategory = async (userId, categoryId) => {
-  await getCategoryById(userId, categoryId);
+export const deleteCategory = async (workspaceId, categoryId) => {
+  await getCategoryById(workspaceId, categoryId);
 
   await prisma.category.delete({
     where: { id: categoryId },

@@ -4,10 +4,22 @@ import { errorHandler } from './middlewares/error.middleware.js';
 import { ApiError } from './utils/apiError.js';
 import { requestLogMiddleware } from './utils/logger.js';
 import { validateJsonHeaders, validateJsonBody } from './middlewares/json.middleware.js';
+import cors from 'cors';
 
 const app = express();
 
 app.use(requestLogMiddleware);
+
+// CORS harus di atas middleware validasi header agar preflight OPTIONS berjalan lancar
+app.use(
+  cors({
+    origin: ['http://localhost:3001', 'http://127.0.0.1:3001'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Workspace-Id'],
+    credentials: true,
+  })
+);
+
 app.use(validateJsonHeaders);
 
 // Body parser
