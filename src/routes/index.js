@@ -4,7 +4,14 @@ import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { MESSAGES } from '../constants/messages.js';
 import { responser } from '../utils/apiResponse.js';
 import { formatDate } from '../utils/date.js';
+
+// Middlewares
+import { authenticate } from '../middlewares/auth.middleware.js'; // Sesuaikan nama file auth middleware kamu
+import { requireWorkspaceAccess } from '../middlewares/workspace.middleware.js';
+
+// Module Routes
 import authRoutes from '../modules/auth/auth.routes.js';
+import workspaceRoutes from '../modules/workspaces/workspace.routes.js';
 import walletRoutes from '../modules/wallets/wallet.routes.js';
 import categoryRoutes from '../modules/categories/category.routes.js';
 import transactionRoutes from '../modules/transactions/transaction.routes.js';
@@ -27,11 +34,17 @@ router.get('/health', async (req, res) => {
   });
 });
 
+// Public / Auth
 router.use('/auth', authRoutes);
-router.use('/wallets', walletRoutes);
-router.use('/categories', categoryRoutes);
-router.use('/transactions', transactionRoutes);
-router.use('/budgets', budgetRoutes);
-router.use('/reports', reportRoutes);
+
+// Manajemen Workspace & Anggota (wajib login, tanpa X-Workspace-Id)
+router.use('/workspaces', authenticate, workspaceRoutes);
+
+// Modul Keuangan (wajib login + validasi keanggotaan workspace via X-Workspace-Id)
+router.use('/wallets', authenticate, requireWorkspaceAccess, walletRoutes);
+router.use('/categories', authenticate, requireWorkspaceAccess, categoryRoutes);
+router.use('/transactions', authenticate, requireWorkspaceAccess, transactionRoutes);
+router.use('/budgets', authenticate, requireWorkspaceAccess, budgetRoutes);
+router.use('/reports', authenticate, requireWorkspaceAccess, reportRoutes);
 
 export default router;

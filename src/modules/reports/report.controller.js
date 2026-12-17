@@ -4,7 +4,7 @@ import { responser } from '../../utils/apiResponse.js';
 import * as reportService from './report.service.js';
 
 export const getSummary = async (req, res) => {
-  const summary = await reportService.getMonthlySummary(req.user.id, req.query);
+  const summary = await reportService.getMonthlySummary(req.workspaceId, req.query);
 
   return responser({
     res,
@@ -15,7 +15,7 @@ export const getSummary = async (req, res) => {
 };
 
 export const getCharts = async (req, res) => {
-  const charts = await reportService.getDashboardCharts(req.user.id, req.query);
+  const charts = await reportService.getDashboardCharts(req.workspaceId, req.query);
 
   return responser({
     res,
@@ -26,7 +26,11 @@ export const getCharts = async (req, res) => {
 };
 
 export const exportExcel = async (req, res) => {
-  const { buffer, filename } = await reportService.generateMonthlyExcelReport(req.user.id, req.query);
+  const { buffer, filename } = await reportService.generateMonthlyExcelReport(
+    req.workspaceId,
+    req.user.id,
+    req.query
+  );
 
   res.setHeader(
     'Content-Type',
@@ -34,5 +38,5 @@ export const exportExcel = async (req, res) => {
   );
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
 
-  return res.status(HTTP_STATUS.OK).send(Buffer.from(buffer));
+  return res.send(buffer);
 };

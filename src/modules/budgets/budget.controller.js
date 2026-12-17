@@ -4,7 +4,11 @@ import { responser } from '../../utils/apiResponse.js';
 import * as budgetService from './budget.service.js';
 
 export const create = async (req, res) => {
-  const budget = await budgetService.createBudget(req.user.id, req.body);
+  const budget = await budgetService.createBudget(
+    req.workspaceId,
+    req.user.id,
+    req.body
+  );
 
   return responser({
     res,
@@ -15,7 +19,7 @@ export const create = async (req, res) => {
 };
 
 export const getAll = async (req, res) => {
-  const result = await budgetService.getUserBudgets(req.user.id, req.query);
+  const result = await budgetService.getWorkspaceBudgets(req.workspaceId, req.query);
 
   return responser({
     res,
@@ -26,7 +30,7 @@ export const getAll = async (req, res) => {
 };
 
 export const getById = async (req, res) => {
-  const budget = await budgetService.getBudgetById(req.user.id, req.params.id);
+  const budget = await budgetService.getBudgetById(req.workspaceId, req.params.id);
 
   return responser({
     res,
@@ -37,7 +41,12 @@ export const getById = async (req, res) => {
 };
 
 export const update = async (req, res) => {
-  const budget = await budgetService.updateBudget(req.user.id, req.params.id, req.body);
+  const budget = await budgetService.updateBudget(
+    req.workspaceId,
+    req.user.id,
+    req.params.id,
+    req.body
+  );
 
   return responser({
     res,
@@ -48,7 +57,7 @@ export const update = async (req, res) => {
 };
 
 export const remove = async (req, res) => {
-  await budgetService.deleteBudget(req.user.id, req.params.id);
+  await budgetService.deleteBudget(req.workspaceId, req.params.id);
 
   return responser({
     res,

@@ -37,6 +37,22 @@ export const errorHandler = (err, req, res, next) => {
     });
   }
 
+  if (err?.code === 'P2003') {
+    return responser({
+      res,
+      statusCode: HTTP_STATUS.CONFLICT,
+      message: 'Cannot modify or delete data because it is still referenced by related records.',
+    });
+  }
+
+  if (err?.code === 'P2023') {
+    return responser({
+      res,
+      statusCode: HTTP_STATUS.BAD_REQUEST,
+      message: MESSAGES.INVALID_INPUT,
+    });
+  }
+
   if (err?.code === 'P2025') {
     return responser({
       res,

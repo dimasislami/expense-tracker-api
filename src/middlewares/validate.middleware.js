@@ -2,9 +2,11 @@ import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { MESSAGES } from '../constants/messages.js';
 import { ApiError } from '../utils/apiError.js';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 /**
  * Validasi body request berdasarkan aturan sederhana
- * Contoh: { name: ['required'], balance: ['numeric'], type: ['in:CASH,BANK,E-WALLET'] }
+ * Contoh: { name: ['required'], balance: ['numeric'], type: ['in:CASH,BANK,EWALLET'] }
  */
 export const validateBody = (rules) => (req, res, next) => {
   const body = req.body || {};
@@ -20,6 +22,11 @@ export const validateBody = (rules) => (req, res, next) => {
       }
 
       if (value !== undefined && value !== null && `${value}`.trim() !== '') {
+        if (rule === 'uuid' && !UUID_REGEX.test(`${value}`.trim())) {
+          errors[field] = `${field} must be a valid UUID.`;
+          break;
+        }
+
         if (rule === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
           errors[field] = `${field} must be a valid email address.`;
           break;

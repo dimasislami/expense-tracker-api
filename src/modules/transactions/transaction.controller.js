@@ -4,7 +4,11 @@ import { responser } from '../../utils/apiResponse.js';
 import * as transactionService from './transaction.service.js';
 
 export const create = async (req, res) => {
-  const transaction = await transactionService.createTransaction(req.user.id, req.body);
+  const transaction = await transactionService.createTransaction(
+    req.workspaceId,
+    req.user.id,
+    req.body
+  );
 
   return responser({
     res,
@@ -15,7 +19,7 @@ export const create = async (req, res) => {
 };
 
 export const getAll = async (req, res) => {
-  const result = await transactionService.getUserTransactions(req.user.id, req.query);
+  const result = await transactionService.getWorkspaceTransactions(req.workspaceId, req.query);
 
   return responser({
     res,
@@ -26,7 +30,10 @@ export const getAll = async (req, res) => {
 };
 
 export const getById = async (req, res) => {
-  const transaction = await transactionService.getTransactionById(req.user.id, req.params.id);
+  const transaction = await transactionService.getTransactionById(
+    req.workspaceId,
+    req.params.id
+  );
 
   return responser({
     res,
@@ -37,7 +44,12 @@ export const getById = async (req, res) => {
 };
 
 export const update = async (req, res) => {
-  const transaction = await transactionService.updateTransaction(req.user.id, req.params.id, req.body);
+  const transaction = await transactionService.updateTransaction(
+    req.workspaceId,
+    req.user.id,
+    req.params.id,
+    req.body
+  );
 
   return responser({
     res,
@@ -48,7 +60,11 @@ export const update = async (req, res) => {
 };
 
 export const remove = async (req, res) => {
-  await transactionService.deleteTransaction(req.user.id, req.params.id);
+  await transactionService.deleteTransaction(
+    req.workspaceId,
+    req.user.id,
+    req.params.id
+  );
 
   return responser({
     res,

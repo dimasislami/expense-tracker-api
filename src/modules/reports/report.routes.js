@@ -1,10 +1,9 @@
 import { Router } from 'express';
-import { authenticate } from '../../middlewares/auth.middleware.js';
 import { getSummary, getCharts, exportExcel } from './report.controller.js';
 
 const router = Router();
 
-router.use(authenticate);
+// Catatan: authenticate & requireWorkspaceAccess sudah dijalankan di src/routes/index.js
 
 router.get('/summary', getSummary);
 router.get('/charts', getCharts);

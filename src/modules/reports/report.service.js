@@ -34,7 +34,7 @@ function resolvePeriodAndRange(query = {}) {
   const paddedMonth = String(month).padStart(2, '0');
   const lastDay = new Date(year, month, 0).getDate();
   const startDate = `${year}-${paddedMonth}-01T00:00:00+07:00`;
-  const endDate = `${year}-${paddedMonth}-${String(lastDay).padStart(2, '0')}T23:59:59+07:00`;
+  const endDate = `${year}-${paddedMonth}-${String(lastDay).padStart(2, '0')}T23:59:59.999+07:00`;
 
   return {
     month,
@@ -48,34 +48,34 @@ function resolvePeriodAndRange(query = {}) {
 /**
  * 1. Ringkasan Dashboard Utama (/api/v1/reports/summary)
  */
-export const getMonthlySummary = async (userId, query = {}) => {
+export const getMonthlySummary = async (workspaceId, query = {}) => {
   const { month, year, dateFilter } = resolvePeriodAndRange(query);
 
   const [wallets, incomeAgg, expenseAgg, expenseGrouped, budgets] = await Promise.all([
     prisma.wallet.findMany({
-      where: { user_id: userId },
+      where: { workspace_id: workspaceId },
       select: { id: true, name: true, type: true, balance: true },
       orderBy: { balance: 'desc' },
     }),
     prisma.transaction.aggregate({
-      where: { user_id: userId, type: 'INCOME', transaction_date: dateFilter },
+      where: { workspace_id: workspaceId, type: 'INCOME', transaction_date: dateFilter },
       _sum: { amount: true },
       _count: { id: true },
     }),
     prisma.transaction.aggregate({
-      where: { user_id: userId, type: 'EXPENSE', transaction_date: dateFilter },
+      where: { workspace_id: workspaceId, type: 'EXPENSE', transaction_date: dateFilter },
       _sum: { amount: true },
       _count: { id: true },
     }),
     prisma.transaction.groupBy({
       by: ['category_id'],
-      where: { user_id: userId, type: 'EXPENSE', transaction_date: dateFilter },
+      where: { workspace_id: workspaceId, type: 'EXPENSE', transaction_date: dateFilter },
       _sum: { amount: true },
       _count: { id: true },
       orderBy: { _sum: { amount: 'desc' } },
     }),
     prisma.budget.findMany({
-      where: { user_id: userId, month, year },
+      where: { workspace_id: workspaceId, month, year },
       include: { category: { select: { id: true, name: true, type: true } } },
       orderBy: { amount: 'desc' },
     }),
@@ -157,13 +157,13 @@ export const getMonthlySummary = async (userId, query = {}) => {
  * 2. Data Grafik Dashboard (/api/v1/reports/charts)
  * Menyediakan format siap pakai untuk Line/Bar Chart, Donut/Pie Chart, dan Budget Comparison Chart
  */
-export const getDashboardCharts = async (userId, query = {}) => {
+export const getDashboardCharts = async (workspaceId, query = {}) => {
   const { month, year, paddedMonth, lastDay, dateFilter } = resolvePeriodAndRange(query);
 
   const [transactions, summaryData] = await Promise.all([
     prisma.transaction.findMany({
       where: {
-        user_id: userId,
+        workspace_id: workspaceId,
         transaction_date: dateFilter,
       },
       select: {
@@ -173,7 +173,7 @@ export const getDashboardCharts = async (userId, query = {}) => {
       },
       orderBy: { transaction_date: 'asc' },
     }),
-    getMonthlySummary(userId, { month, year }),
+    getMonthlySummary(workspaceId, { month, year }),
   ]);
 
   // A. Line / Bar Chart: Tren Harian Pemasukan vs Pengeluaran (Hari 1 s/d akhir bulan)
@@ -242,18 +242,22 @@ export const getDashboardCharts = async (userId, query = {}) => {
 /**
  * 3. Export Laporan Bulanan ke File Excel (.xlsx) (/api/v1/reports/export/excel)
  */
-export const generateMonthlyExcelReport = async (userId, query = {}) => {
+export const generateMonthlyExcelReport = async (workspaceId, userId, query = {}) => {
   const { month, year, paddedMonth, dateFilter } = resolvePeriodAndRange(query);
 
-  const [user, summaryData, transactions] = await Promise.all([
+  const [workspace, user, summaryData, transactions] = await Promise.all([
+    prisma.workspace.findUnique({
+      where: { id: workspaceId },
+      select: { name: true },
+    }),
     prisma.user.findUnique({
       where: { id: userId },
       select: { name: true, email: true, currency: true },
     }),
-    getMonthlySummary(userId, { month, year }),
+    getMonthlySummary(workspaceId, { month, year }),
     prisma.transaction.findMany({
       where: {
-        user_id: userId,
+        workspace_id: workspaceId,
         transaction_date: dateFilter,
       },
       include: {
@@ -287,7 +291,8 @@ export const generateMonthlyExcelReport = async (userId, query = {}) => {
 
   summarySheet.addRow(['LAPORAN KEUANGAN BULANAN']);
   summarySheet.getRow(1).font = { bold: true, size: 14 };
-  summarySheet.addRow(['Nama Pengguna', user?.name || '-']);
+  summarySheet.addRow(['Workspace', workspace?.name || '-']);
+  summarySheet.addRow(['Diunduh Oleh', user?.name || '-']);
   summarySheet.addRow(['Periode', `${paddedMonth}/${year}`]);
   summarySheet.addRow(['Mata Uang', user?.currency || 'IDR']);
   summarySheet.addRow(['Waktu Export (WIB)', formatDate()]);
@@ -396,8 +401,11 @@ export const generateMonthlyExcelReport = async (userId, query = {}) => {
     row.getCell('remaining').numFmt = currencyFormat;
   }
 
+  const safeWorkspaceSlug = (workspace?.name || 'Workspace')
+    .trim()
+    .replace(/[^a-zA-Z0-9-_]+/g, '-');
   const buffer = await workbook.xlsx.writeBuffer();
-  const filename = `Laporan-Keuangan-${year}-${paddedMonth}.xlsx`;
+  const filename = `Laporan-${safeWorkspaceSlug}-${year}-${paddedMonth}.xlsx`;
 
   return { buffer, filename };
 };

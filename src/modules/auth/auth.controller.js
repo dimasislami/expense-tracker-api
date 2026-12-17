@@ -48,11 +48,14 @@ export const updateMe = async (req, res) => {
 };
 
 export const logout = async (req, res) => {
-  await authService.logoutUser(req.token, req.tokenExp);
+  const token = req.token || req.headers.authorization?.split(' ')[1];
+  const tokenExp = req.tokenExp || req.user?.exp;
+
+  await authService.logoutUser(req.user.id, token, tokenExp);
 
   return responser({
     res,
     statusCode: HTTP_STATUS.OK,
-    message: 'Logged out successfully.',
+    message: MESSAGES.LOGOUT_SUCCESS,
   });
 };

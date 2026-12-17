@@ -6,9 +6,11 @@ export const MESSAGES = Object.freeze({
   // Auth
   REGISTER_SUCCESS: 'User registered successfully.',
   LOGIN_SUCCESS: 'Login successfully.',
-  LOGOUT_SUCCESS: 'Logout successfully.',
+  LOGOUT_SUCCESS: 'Logged out successfully.',
   PASSWORD_WRONG: 'Incorrect password.',
   TOKEN_MISSING: 'Token missing.',
+  TOKEN_EXPIRED: 'Token has expired. Please login again.',
+  TOKEN_INVALID: 'Invalid token.',
   UNAUTHORIZED: 'Unauthorized access.',
   ACCESS_DENIED: 'Access denied.',
 
